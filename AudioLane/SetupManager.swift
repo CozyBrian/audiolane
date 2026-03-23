@@ -6,9 +6,13 @@ import Combine
 enum SetupState: Equatable {
     case checking
     case ready
-    case installingHomebrew
-    case installingBlackHole
+    case installing
     case failed(String)
+}
+
+enum SetupInstallPath {
+    case bundledDriver
+    case blackHole
 }
 
 @MainActor
@@ -16,7 +20,9 @@ class SetupManager: NSObject, ObservableObject {
     static let shared = SetupManager()
     @Published var state: SetupState = .checking
     @Published var logLines: [LogLine] = []
+    @Published private(set) var installPath: SetupInstallPath?
     private var pollingTimer: Timer?
+    private var pollingStartedAt: Date?
 
     struct LogLine: Identifiable {
         let id = UUID()
@@ -33,7 +39,7 @@ class SetupManager: NSObject, ObservableObject {
     func checkSetup() async {
         state = .checking
         try? await Task.sleep(nanoseconds: 500_000_000)
-        if isBlackHoleInstalled() {
+        if activeSink() != nil {
             state = .ready
         } else {
             await startInstall()
@@ -43,8 +49,30 @@ class SetupManager: NSObject, ObservableObject {
     // MARK: - Auto Install
 
     func startInstall() async {
+        pollingTimer?.invalidate()
+        pollingStartedAt = nil
         logLines = []
-        state = .installingBlackHole
+        state = .installing
+        if let bundledDriverURL = VirtualAudioSinkManager.bundledDriverURL() {
+            if isAdHocSignedBundle(at: bundledDriverURL) {
+                log("This build's bundled driver is ad-hoc signed, so macOS will not load it as a HAL plugin.", .error)
+                log("Falling back to the BlackHole installer for local development.", .info)
+            } else {
+            installPath = .bundledDriver
+            log("Installing AudioLane audio driver...", .info)
+            log("Please enter your password when prompted.", .info)
+            let success = await installBundledDriver(from: bundledDriverURL)
+            if success {
+                log("AudioLane driver installed successfully", .success)
+                startPolling()
+            } else {
+                state = .failed("Could not install the AudioLane audio driver.")
+            }
+            return
+            }
+        }
+
+        installPath = .blackHole
         log("Opening Terminal to install BlackHole...", .info)
         log("Please enter your password when Terminal asks.", .info)
         
@@ -65,6 +93,14 @@ class SetupManager: NSObject, ObservableObject {
         startPolling()
     }
 
+    private func installBundledDriver(from url: URL) async -> Bool {
+        let destination = "/Library/Audio/Plug-Ins/HAL/AudioLaneDriver.driver"
+        let escapedSource = url.path.replacingOccurrences(of: "\"", with: "\\\"")
+        let command = "rm -rf \"\(destination)\" && cp -R \"\(escapedSource)\" \"\(destination)\" && killall -9 coreaudiod"
+
+        return await runInstaller(command: command)
+    }
+
     private func openTerminalWithCommand(_ command: String) {
         // Method 1 — Launch Terminal via NSWorkspace then send command
         let terminalURL = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
@@ -75,7 +111,9 @@ class SetupManager: NSObject, ObservableObject {
         ) { [weak self] _, error in
             if let error = error {
                 print("❌ Could not open Terminal: \(error)")
-                self?.fallbackToCopyCommand(command)
+                DispatchQueue.main.async {
+                    self?.fallbackToCopyCommand(command)
+                }
                 return
             }
             
@@ -107,42 +145,6 @@ class SetupManager: NSObject, ObservableObject {
             self.log("AudioLane will detect completion automatically.", .muted)
         }
     }
-    
-    private func installBlackHole() async {
-        state = .installingBlackHole
-        log("Installing BlackHole virtual audio driver...", .info)
-
-        let brewPath = getBrewPath() ?? "/opt/homebrew/bin/brew"
-        let realHome = getRealHomeDirectory()
-        let success = await runInstaller(
-            command: "HOME=\(realHome) \(brewPath) install blackhole-2ch"
-        )
-        print("🏠 Real HOME: \(realHome)")
-
-        if success {
-            log("BlackHole installed ✓", .success)
-            log("Verifying audio driver...", .info)
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
-            if isBlackHoleInstalled() {
-                log("Audio driver detected ✓", .success)
-                state = .ready
-            } else {
-                log("Driver installed — restarting audio engine...", .info)
-                restartCoreAudio()
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
-                if isBlackHoleInstalled() {
-                    log("Audio driver detected ✓", .success)
-                    state = .ready
-                } else {
-                    log("Please restart your Mac to complete setup.", .muted)
-                    state = .failed("Restart required to activate audio driver.")
-                }
-            }
-        } else {
-            log("BlackHole install failed", .error)
-            state = .failed("Could not install BlackHole automatically.")
-        }
-    }
 
     // MARK: - Process Runner
 
@@ -155,7 +157,8 @@ class SetupManager: NSObject, ObservableObject {
             DispatchQueue.global(qos: .userInitiated).async {
                 let task = Process()
                 task.launchPath = "/usr/bin/osascript"
-                task.arguments = ["-e", "do shell script \"\(command)\" with administrator privileges"]
+                let escapedCommand = self.appleScriptEscaped(command)
+                task.arguments = ["-e", "do shell script \"\(escapedCommand)\" with administrator privileges"]
                 
                 let pipe = Pipe()
                 let errorPipe = Pipe()
@@ -185,9 +188,10 @@ class SetupManager: NSObject, ObservableObject {
                             }
                             continuation.resume(returning: true)
                         } else {
-                            if errorOutput.contains("cancelled") || errorOutput.contains("canceled") {
+                            let normalizedError = errorOutput.lowercased()
+                            if normalizedError.contains("cancelled") || normalizedError.contains("canceled") {
                                 self.log("Installation cancelled — click Try Again when ready", .error)
-                            } else if errorOutput.contains("password") {
+                            } else if normalizedError.contains("password") || normalizedError.contains("administrator user name or password was incorrect") || normalizedError.contains("-60005") {
                                 self.log("Incorrect password — please try again", .error)
                             } else {
                                 self.log("Error: \(errorOutput)", .error)
@@ -231,52 +235,15 @@ class SetupManager: NSObject, ObservableObject {
         let paths = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
         return paths.first { FileManager.default.fileExists(atPath: $0) }
     }
+
+    nonisolated private func appleScriptEscaped(_ string: String) -> String {
+        string
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+    }
     
-    private func getRealHomeDirectory() -> String {
-        // Get the real home directory, not the container path
-        let pw = getpwuid(getuid())
-        if let pw = pw, let dir = pw.pointee.pw_dir {
-            return String(cString: dir)
-        }
-        // Fallback — strip the container path
-        let containerHome = NSHomeDirectory()
-        if containerHome.contains("/Containers/") {
-            let realHome = "/Users/" + containerHome.components(separatedBy: "/").dropFirst(2).first!
-            return realHome
-        }
-        return containerHome
-    }
-
-    private func restartCoreAudio() {
-        let script = NSAppleScript(source: "do shell script \"killall coreaudiod\" with administrator privileges")
-        var error: NSDictionary?
-        script?.executeAndReturnError(&error)
-    }
-
-    func isBlackHoleInstalled() -> Bool {
-        var propertyAddress = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDevices,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
-        var dataSize: UInt32 = 0
-        AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &propertyAddress, 0, nil, &dataSize)
-        let deviceCount = Int(dataSize) / MemoryLayout<AudioDeviceID>.size
-        var deviceIDs = [AudioDeviceID](repeating: 0, count: deviceCount)
-        AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &propertyAddress, 0, nil, &dataSize, &deviceIDs)
-
-        for id in deviceIDs {
-            var nameRef: CFString = "" as CFString
-            var nameSize = UInt32(MemoryLayout<CFString>.size)
-            var nameAddress = AudioObjectPropertyAddress(
-                mSelector: kAudioDevicePropertyDeviceNameCFString,
-                mScope: kAudioObjectPropertyScopeGlobal,
-                mElement: kAudioObjectPropertyElementMain
-            )
-            AudioObjectGetPropertyData(id, &nameAddress, 0, nil, &nameSize, &nameRef)
-            if (nameRef as String).contains("BlackHole") { return true }
-        }
-        return false
+    func activeSink() -> VirtualAudioSinkDescriptor? {
+        VirtualAudioSinkManager.activeSink()
     }
 
     private func log(_ text: String, _ type: LogLine.LineType) {
@@ -285,12 +252,67 @@ class SetupManager: NSObject, ObservableObject {
 
     func startPolling() {
         pollingTimer?.invalidate()
+        pollingStartedAt = Date()
         pollingTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { [weak self] _ in
             guard let self else { return }
-            if self.isBlackHoleInstalled() {
-                self.pollingTimer?.invalidate()
-                self.state = .ready
+            Task { @MainActor in
+                if self.activeSink() != nil {
+                    self.pollingTimer?.invalidate()
+                    self.pollingStartedAt = nil
+                    self.state = .ready
+                    await AudioRoutingEngine.shared.start()
+                    AudioMonitor.shared.startMonitoring()
+                    return
+                }
+
+                if self.installPath == .bundledDriver,
+                   let pollingStartedAt = self.pollingStartedAt,
+                   Date().timeIntervalSince(pollingStartedAt) >= 30 {
+                    self.pollingTimer?.invalidate()
+                    self.pollingStartedAt = nil
+                    self.log(self.bundledDriverLoadFailureMessage(), .error)
+                    self.state = .failed(self.bundledDriverLoadFailureMessage())
+                }
             }
         }
+    }
+
+    private func bundledDriverLoadFailureMessage() -> String {
+        guard let url = VirtualAudioSinkManager.installedDriverURL(for: VirtualAudioSinkManager.audioLane),
+              FileManager.default.fileExists(atPath: url.path) else {
+            return "AudioLane copied the driver, but macOS still hasn't registered the virtual device."
+        }
+
+        if isAdHocSignedBundle(at: url) {
+            return "AudioLane copied the driver, but macOS rejected it because this build is ad-hoc signed. Sign the app and driver with an Apple Development or Developer ID certificate, or install BlackHole instead."
+        }
+
+        return "AudioLane copied the driver, but macOS didn't load the virtual device. Try restarting your Mac, then install BlackHole if the problem continues."
+    }
+
+    private func isAdHocSignedBundle(at url: URL) -> Bool {
+        let task = Process()
+        let outputPipe = Pipe()
+        let errorPipe = Pipe()
+
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+        task.arguments = ["-dv", url.path]
+        task.standardOutput = outputPipe
+        task.standardError = errorPipe
+
+        do {
+            try task.run()
+            task.waitUntilExit()
+        } catch {
+            return false
+        }
+
+        let outputData = outputPipe.fileHandleForReading.readDataToEndOfFile()
+        let errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
+        let output = String(data: outputData, encoding: .utf8) ?? ""
+        let errorOutput = String(data: errorData, encoding: .utf8) ?? ""
+        let combinedOutput = output + errorOutput
+
+        return combinedOutput.localizedCaseInsensitiveContains("Signature=adhoc")
     }
 }

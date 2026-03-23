@@ -3,9 +3,6 @@
 <plist version="1.0">
 <dict>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>→ AudioLane needs this to capture and route app audio to your chosen device.
-→ AudioLane needs this to capture and route app audio to your chosen device.
-→ AudioLane needs this to capture and route app audio to your chosen device.
-AudioLane needs this to capture and route app audio to your chosen device.</string>
+	<string>AudioLane needs this to capture and route app audio to your chosen device.</string>
 </dict>
 </plist>

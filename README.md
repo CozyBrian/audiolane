@@ -1,6 +1,6 @@
 # AudioLane
 
-macOS menu bar utility that intercepts and routes per-app audio streams to independent output devices using BlackHole and ScreenCaptureKit.
+macOS menu bar utility that intercepts and routes per-app audio streams to independent output devices using a virtual audio driver and ScreenCaptureKit.
 
 ![macOS](https://img.shields.io/badge/macOS-14.0+-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -21,8 +21,6 @@ AudioLane lets you send different apps to different audio output devices simulta
 ## Requirements
 
 - macOS 14.0 (Sonoma) or later
-- [Homebrew](https://brew.sh)
-- [BlackHole 2ch](https://github.com/ExistentialAudio/BlackHole) — a free virtual audio driver
 
 ---
 
@@ -34,7 +32,7 @@ brew tap winner14/audiolane
 brew install --cask audiolane
 ```
 
-BlackHole will be installed automatically as part of the process.
+On first launch, AudioLane installs its bundled virtual audio driver automatically. If you already have BlackHole installed, AudioLane will continue using it for compatibility.
 
 ### Updating
 
@@ -87,7 +85,13 @@ brew untap winner14/audiolane
 
 Your system audio will be fully restored on uninstall.
 
-To also remove BlackHole:
+If you want to remove the bundled AudioLane driver too:
+```bash
+sudo rm -rf /Library/Audio/Plug-Ins/HAL/AudioLaneDriver.driver
+sudo killall coreaudiod
+```
+
+If you installed BlackHole separately and no longer want it:
 ```bash
 brew uninstall --cask blackhole-2ch
 ```
@@ -108,8 +112,8 @@ Or run:
 sudo killall coreaudiod
 ```
 
-### BlackHole not detected after install
-macOS needs to reload its audio drivers after BlackHole installs. Try:
+### Virtual audio device not detected after install
+macOS may need to reload its audio drivers after AudioLane installs its virtual device. Try:
 ```bash
 sudo killall coreaudiod
 ```
@@ -119,12 +123,12 @@ If that doesn't work, a full restart will always resolve it:
 **Apple menu → Restart**
 
 ### App stuck on "Checking dependencies"
-BlackHole may be installed but not yet registered. Run:
+The virtual audio driver may be installed but not yet registered. Run:
 ```bash
-system_profiler SPAudioDataType | grep -i blackhole
+system_profiler SPAudioDataType | grep -i "AudioLane\|BlackHole"
 ```
 
-If BlackHole appears in the output, restart CoreAudio:
+If the device appears in the output, restart CoreAudio:
 ```bash
 sudo killall coreaudiod
 ```
@@ -159,7 +163,9 @@ AudioLane uses two macOS frameworks:
 
 **ScreenCaptureKit** captures the audio output of individual apps. When you assign an app to a device, AudioLane starts a capture stream for that app and plays its audio through an `AVAudioEngine` instance pointed at the chosen device.
 
-**BlackHole** acts as a virtual sink — AudioLane sets it as the system default output so all audio flows through it, then routes each captured stream to its assigned device. Unrouted apps are captured at the display level and played through your original system default device.
+**AudioLane Driver** acts as the default virtual sink for new installs. AudioLane sets that device as the system default output so all audio flows through it, then routes each captured stream to its assigned device. Unrouted apps are captured at the display level and played through your original system default device.
+
+If BlackHole is already installed on your Mac, AudioLane will keep using it as the virtual sink during the migration period.
 
 When AudioLane quits, it restores your original system output device automatically.
 
@@ -171,14 +177,15 @@ When AudioLane quits, it restores your original system output device automatical
 - ScreenCaptureKit (per-app audio capture)
 - CoreAudio (device enumeration and routing)
 - AVFoundation (audio playback engine)
-- BlackHole 2ch (virtual audio driver)
+- AudioLane Driver (bundled virtual audio driver)
+- BlackHole 2ch (legacy compatibility path)
 
 ---
 
 ## Roadmap
 
-- [ ] Bundled audio driver (no BlackHole dependency)
-- [ ] Volume control per route
+- [x] Bundled audio driver (no BlackHole dependency for new installs)
+- [x] Volume control per route
 - [ ] App Store distribution
 - [ ] Sleep/wake stream recovery
 - [ ] Menu bar audio level indicators

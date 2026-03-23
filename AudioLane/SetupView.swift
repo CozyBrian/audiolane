@@ -58,9 +58,7 @@ struct SetupView: View {
             switch setup.state {
             case .checking:
                 pill(text: "CHECKING", color: .orange)
-            case .installingHomebrew:
-                pill(text: "INSTALLING HOMEBREW", color: .orange)
-            case .installingBlackHole:
+            case .installing:
                 pill(text: "INSTALLING DRIVER", color: .blue)
             case .failed:
                 pill(text: "FAILED", color: .red)
@@ -92,7 +90,7 @@ struct SetupView: View {
         case .checking:
             checkingView
 
-        case .installingHomebrew, .installingBlackHole:
+        case .installing:
             installingView
 
         case .failed(let reason):
@@ -126,7 +124,7 @@ struct SetupView: View {
                     .scaleEffect(0.7)
                     .tint(Color(red: 0.4, green: 0.8, blue: 1.0))
                     .frame(width: 16, height: 16)
-                Text("Waiting for BlackHole installation...")
+                Text("Waiting for audio driver installation...")
                     .font(.system(size: 12))
                     .foregroundColor(.white.opacity(0.6))
             }
@@ -149,7 +147,7 @@ struct SetupView: View {
                 .background(Color.black.opacity(0.3))
                 .cornerRadius(8)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.06), lineWidth: 0.5))
-                .onChange(of: setup.logLines.count) { _ in
+                .onChange(of: setup.logLines.count) {
                     if let last = setup.logLines.last {
                         withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
                     }
@@ -158,8 +156,8 @@ struct SetupView: View {
 
             // Step indicators
             VStack(alignment: .leading, spacing: 8) {
-                StepIndicator(number: 1, text: "Terminal opened automatically", isDone: true)
-                StepIndicator(number: 2, text: "Enter your Mac password when asked", isDone: false)
+                StepIndicator(number: 1, text: stepOneText, isDone: true)
+                StepIndicator(number: 2, text: stepTwoText, isDone: false)
                 StepIndicator(number: 3, text: "AudioLane will detect completion automatically", isDone: false)
             }
 
@@ -189,8 +187,14 @@ struct SetupView: View {
                     .foregroundColor(.white.opacity(0.25))
                     .tracking(2)
 
-                manualCommand(command: "/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"")
-                manualCommand(command: "brew install blackhole-2ch")
+                Text(manualFallbackDescription)
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.5))
+                    .fixedSize(horizontal: false, vertical: true)
+
+                ForEach(manualCommands, id: \.self) { command in
+                    manualCommand(command: command)
+                }
             }
 
             Button(action: { Task { await setup.startInstall() } }) {
@@ -237,6 +241,49 @@ struct SetupView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
+    }
+
+    var stepOneText: String {
+        switch setup.installPath {
+        case .bundledDriver:
+            return "macOS will ask for an administrator password"
+        case .blackHole:
+            return "Terminal opened automatically"
+        case nil:
+            return "Preparing the installer"
+        }
+    }
+
+    var stepTwoText: String {
+        switch setup.installPath {
+        case .bundledDriver:
+            return "AudioLane copies its virtual driver into macOS"
+        case .blackHole:
+            return "Enter your Mac password when Terminal asks"
+        case nil:
+            return "Enter your Mac password when asked"
+        }
+    }
+
+    var manualFallbackDescription: String {
+        switch setup.installPath {
+        case .bundledDriver:
+            return "If the bundled driver install fails, quit AudioLane, relaunch it, and try again. You can also install BlackHole manually as a fallback."
+        case .blackHole, nil:
+            return "If automatic setup fails, install the fallback virtual driver manually from Terminal."
+        }
+    }
+
+    var manualCommands: [String] {
+        switch setup.installPath {
+        case .bundledDriver:
+            return ["brew install blackhole-2ch"]
+        case .blackHole, nil:
+            return [
+                "/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"",
+                "brew install blackhole-2ch"
+            ]
+        }
     }
 
     // MARK: - Footer

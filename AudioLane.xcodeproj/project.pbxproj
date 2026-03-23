@@ -7,10 +7,20 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		91A11D0B64A2417A8B50C001 /* AudioLaneDriver.driver in Copy Files (1 item) */ = {isa = PBXBuildFile; fileRef = 91A11D0064A2417A8B50C001 /* AudioLaneDriver.driver */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		91A11D0C64A2417A8B50C001 /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 91A11D0264A2417A8B50C001 /* CoreAudio.framework */; };
+		91A11D0D64A2417A8B50C001 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 91A11D0364A2417A8B50C001 /* CoreFoundation.framework */; };
 		C7F2CB1E2F6F88920069E476 /* AudioLaneHelper in Copy Files (1 item) */ = {isa = PBXBuildFile; fileRef = C7F2CB142F6F63D00069E476 /* AudioLaneHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		91A11D0964A2417A8B50C001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C71586A42F665D85006922A4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 91A11CFB64A2417A8B50C001;
+			remoteInfo = AudioLaneDriver;
+		};
 		C7F2CB1F2F6F88B10069E476 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = C71586A42F665D85006922A4 /* Project object */;
@@ -41,9 +51,23 @@
 			name = "Copy Files (1 item)";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		91A11D0A64A2417A8B50C001 /* Copy Files (1 item) */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 7;
+			files = (
+				91A11D0B64A2417A8B50C001 /* AudioLaneDriver.driver in Copy Files (1 item) */,
+			);
+			name = "Copy Files (1 item)";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		91A11D0064A2417A8B50C001 /* AudioLaneDriver.driver */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AudioLaneDriver.driver; sourceTree = BUILT_PRODUCTS_DIR; };
+		91A11D0264A2417A8B50C001 /* CoreAudio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = System/Library/Frameworks/CoreAudio.framework; sourceTree = SDKROOT; };
+		91A11D0364A2417A8B50C001 /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
 		C71586AC2F665D85006922A4 /* AudioLane.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AudioLane.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C7F2CB142F6F63D00069E476 /* AudioLaneHelper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = AudioLaneHelper; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -65,6 +89,16 @@
 				C71586C32F66646D006922A4 /* Exceptions for "AudioLane" folder in "AudioLane" target */,
 			);
 			path = AudioLane;
+			sourceTree = "<group>";
+		};
+		D8B62A312F700001006922A4 /* AudioLaneCore */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AudioLaneCore;
+			sourceTree = "<group>";
+		};
+		91A11D0164A2417A8B50C001 /* AudioLaneDriver */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AudioLaneDriver;
 			sourceTree = "<group>";
 		};
 		C7F2CB152F6F63D00069E476 /* AudioLaneHelper */ = {
@@ -89,6 +123,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		91A11CFE64A2417A8B50C001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				91A11D0C64A2417A8B50C001 /* CoreAudio.framework in Frameworks */,
+				91A11D0D64A2417A8B50C001 /* CoreFoundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -96,15 +139,28 @@
 			isa = PBXGroup;
 			children = (
 				C71586AE2F665D85006922A4 /* AudioLane */,
+				D8B62A312F700001006922A4 /* AudioLaneCore */,
+				91A11D0164A2417A8B50C001 /* AudioLaneDriver */,
 				C7F2CB152F6F63D00069E476 /* AudioLaneHelper */,
+				91A11D0464A2417A8B50C001 /* Frameworks */,
 				C71586AD2F665D85006922A4 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		91A11D0464A2417A8B50C001 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				91A11D0264A2417A8B50C001 /* CoreAudio.framework */,
+				91A11D0364A2417A8B50C001 /* CoreFoundation.framework */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 		C71586AD2F665D85006922A4 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				C71586AC2F665D85006922A4 /* AudioLane.app */,
+				91A11D0064A2417A8B50C001 /* AudioLaneDriver.driver */,
 				C7F2CB142F6F63D00069E476 /* AudioLaneHelper */,
 			);
 			name = Products;
@@ -121,14 +177,17 @@
 				C71586A92F665D85006922A4 /* Frameworks */,
 				C71586AA2F665D85006922A4 /* Resources */,
 				C7F2CB1B2F6F641D0069E476 /* Copy Files (1 item) */,
+				91A11D0A64A2417A8B50C001 /* Copy Files (1 item) */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				91A11D0E64A2417A8B50C001 /* PBXTargetDependency */,
 				C7F2CB202F6F88B10069E476 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				C71586AE2F665D85006922A4 /* AudioLane */,
+				D8B62A312F700001006922A4 /* AudioLaneCore */,
 			);
 			name = AudioLane;
 			packageProductDependencies = (
@@ -136,6 +195,27 @@
 			productName = DeciSwitch;
 			productReference = C71586AC2F665D85006922A4 /* AudioLane.app */;
 			productType = "com.apple.product-type.application";
+		};
+		91A11CFB64A2417A8B50C001 /* AudioLaneDriver */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 91A11D0764A2417A8B50C001 /* Build configuration list for PBXNativeTarget "AudioLaneDriver" */;
+			buildPhases = (
+				91A11CFD64A2417A8B50C001 /* Sources */,
+				91A11CFE64A2417A8B50C001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				91A11D0164A2417A8B50C001 /* AudioLaneDriver */,
+			);
+			name = AudioLaneDriver;
+			packageProductDependencies = (
+			);
+			productName = AudioLaneDriver;
+			productReference = 91A11D0064A2417A8B50C001 /* AudioLaneDriver.driver */;
+			productType = "com.apple.product-type.bundle";
 		};
 		C7F2CB132F6F63D00069E476 /* AudioLaneHelper */ = {
 			isa = PBXNativeTarget;
@@ -150,6 +230,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				D8B62A312F700001006922A4 /* AudioLaneCore */,
 				C7F2CB152F6F63D00069E476 /* AudioLaneHelper */,
 			);
 			name = AudioLaneHelper;
@@ -169,12 +250,15 @@
 				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
-					C71586AB2F665D85006922A4 = {
-						CreatedOnToolsVersion = 26.3;
-					};
-					C7F2CB132F6F63D00069E476 = {
-						CreatedOnToolsVersion = 26.3;
-					};
+				C71586AB2F665D85006922A4 = {
+					CreatedOnToolsVersion = 26.3;
+				};
+				91A11CFB64A2417A8B50C001 = {
+					CreatedOnToolsVersion = 26.3;
+				};
+				C7F2CB132F6F63D00069E476 = {
+					CreatedOnToolsVersion = 26.3;
+				};
 				};
 			};
 			buildConfigurationList = C71586A72F665D85006922A4 /* Build configuration list for PBXProject "AudioLane" */;
@@ -192,6 +276,7 @@
 			projectRoot = "";
 			targets = (
 				C71586AB2F665D85006922A4 /* AudioLane */,
+				91A11CFB64A2417A8B50C001 /* AudioLaneDriver */,
 				C7F2CB132F6F63D00069E476 /* AudioLaneHelper */,
 			);
 		};
@@ -222,9 +307,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		91A11CFD64A2417A8B50C001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		91A11D0E64A2417A8B50C001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 91A11CFB64A2417A8B50C001 /* AudioLaneDriver */;
+			targetProxy = 91A11D0964A2417A8B50C001 /* PBXContainerItemProxy */;
+		};
 		C7F2CB202F6F88B10069E476 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = C7F2CB132F6F63D00069E476 /* AudioLaneHelper */;
@@ -364,7 +461,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 389XJ964KR;
-				ENABLE_APP_SANDBOX = YES;
+				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
@@ -418,7 +515,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 389XJ964KR;
-				ENABLE_APP_SANDBOX = YES;
+				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
@@ -491,6 +588,42 @@
 			};
 			name = Release;
 		};
+		91A11D0564A2417A8B50C001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 389XJ964KR;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AudioLaneDriver/Info.plist;
+				MACH_O_TYPE = mh_bundle;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "winner-code.AudioLaneDriver";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				WRAPPER_EXTENSION = driver;
+			};
+			name = Debug;
+		};
+		91A11D0664A2417A8B50C001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 389XJ964KR;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AudioLaneDriver/Info.plist;
+				MACH_O_TYPE = mh_bundle;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "winner-code.AudioLaneDriver";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				WRAPPER_EXTENSION = driver;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -517,6 +650,15 @@
 			buildConfigurations = (
 				C7F2CB192F6F63D00069E476 /* Debug */,
 				C7F2CB1A2F6F63D00069E476 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		91A11D0764A2417A8B50C001 /* Build configuration list for PBXNativeTarget "AudioLaneDriver" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				91A11D0564A2417A8B50C001 /* Debug */,
+				91A11D0664A2417A8B50C001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
